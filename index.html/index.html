@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Logistics Rate & Schedule Query | 全球物流运价与船期查询</title>
+    <style>
+        :root {
+            --primary-color: #005f73;
+            --secondary-color: #0a9396;
+            --accent-color: #ee9b00;
+            --accent-gold: #ffd700;
+            --bg-light: #f1faee;
+            --text-dark: #1d3557;
+            --border-color: #e0e0e0;
+            --white: #ffffff;
+            --highlight-bg: #e9f5f5;
+            --ocean-blue: #1a73e8;
+            --australia-red: #e4002b;
+            --australia-blue: #012169;
+            --container-blue: #002366;
+            --container-yellow: #ffcc00;
+            --shadow-light: rgba(0, 95, 115, 0.1);
+            --shadow-medium: rgba(0, 95, 115, 0.2);
+            --gradient-ocean: linear-gradient(135deg, #005f73 0%, #0a9396 50%, #94d2bd 100%);
+            --gradient-card: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: var(--text-dark);
+            line-height: 1.6;
+            position: relative;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 海洋波纹背景 */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(10, 147, 150, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(0, 95, 115, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(148, 210, 189, 0.05) 0%, transparent 50%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Layout */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background: var(--gradient-card);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px var(--shadow-light);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        header:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px var(--shadow-medium);
+        }
+
+        /* 海运主题装饰 */
+        header::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 120px;
+            height: 100%;
+            background: 
+                linear-gradient(90deg, transparent 0%, var(--container-blue) 20%, var(--container-yellow) 40%, var(--container-blue) 60%, var(--container-yellow) 80%, transparent 100%);
+            opacity: 0.1;
+            z-index: 0;
+        }
+
+        .logo h1 {
+            color: var(--primary-color);
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .logo h1::before {
+            content: "🇦🇺";
+            font-size: 1.5rem;
+        }
+
+        .logo h1::after {
+            content: "🇨🇳";
+            font-size: 1.5rem;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .lang-switch button, .admin-link {
+            background: var(--white);
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 8px 18px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            text-decoration: none;
+            display: inline-block;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .lang-switch button:hover, .admin-link:hover {
+            background: var(--primary-color);
+            color: var(--white);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        /* 澳洲金色星级装饰 */
+        .australia-star {
+            display: inline-block;
+            color: var(--accent-gold);
+            margin: 0 5px;
+            animation: twinkle 2s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: var(--gradient-card);
+            padding: 10px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px var(--shadow-light);
+        }
+
+        .tab-btn {
+            padding: 14px 28px;
+            border: none;
+            background: #e0e0e0;
+            cursor: pointer;
+            border-radius: 8px 8px 0 0;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+            flex: 1;
+            max-width: 200px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab-btn::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 3px;
+            background: var(--accent-gold);
+            transition: left 0.3s ease;
+        }
+
+        .tab-btn:hover::before {
+            left: 0;
+        }
+
+        .tab-btn.active {
+            background: var(--primary-color);
+            color: var(--white);
+            box-shadow: 0 4px 12px rgba(0, 95, 115, 0.3);
+        }
+
+        .tab-btn.active::before {
+            left: 0;
+            background: var(--accent-gold);
+        }
+
+        /* Main Content */
+        .content-section {
+            background: var(--gradient-card);
+            padding: 30px;
+            border-radius: 0 12px 12px 12px;
+            box-shadow: 0 10px 30px var(--shadow-light);
+            display: none;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            transition: transform 0.3s ease;
+        }
+
+        .content-section:hover {
+            transform: translateY(-5px);
+        }
+
+        .content-section.active {
+            display: block;
+            animation: fadeIn 0.4s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 海运主题卡片 */
+        .card {
+            background: var(--white);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px var(--shadow-light);
+            margin-bottom: 20px;
+            border-left: 4px solid var(--container-blue);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 8px 20px var(--shadow-medium);
+            transform: translateY(-3px);
+        }
+
+        .card-title {
+            color: var(--primary-color);
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: var(--text-dark);
+            font-size: 1.1rem;
+        }
+
+        .radio-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            background: var(--bg-light);
+            padding: 12px 18px;
+            border-radius: 8px;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            flex: 1;
+            min-width: 120px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .radio-option::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, transparent 0%, rgba(0, 95, 115, 0.05) 100%);
+            z-index: 0;
+        }
+
+        .radio-option:hover {
+            border-color: var(--secondary-color);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .radio-option input {
+            margin-right: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .radio-option input:checked + span {
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .radio-option input:checked + span::after {
+            content: "✓";
+            margin-left: 8px;
+            color: var(--secondary-color);
+        }
+
+        /* Buttons */
+        .action-btn {
+            background: linear-gradient(135deg, var(--accent-color), #d68c00);
+            color: var(--white);
+            border: none;
+            padding: 14px 30px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-top: 10px;
+            box-shadow: 0 4px 12px rgba(238, 155, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-btn::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .action-btn:hover {
+            background: linear-gradient(135deg, #d68c00, var(--accent-color));
+            transform: translateY(-3px);
+            box-shadow: 0 6px 18px rgba(238, 155, 0, 0.4);
+        }
+
+        .action-btn:hover::before {
+            left: 100%;
+        }
+
+        .reset-btn {
+            background: transparent;
+            color: #666;
+            border: 2px solid #ccc;
+            padding: 14px 30px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 10px;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+        .reset-btn:hover {
+            border-color: var(--secondary-color);
+            color: var(--secondary-color);
+            transform: translateY(-3px);
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 3fr 1fr;
+            gap: 20px;
+        }
+
+        .note-text {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 8px;
+            font-style: italic;
+            padding-left: 5px;
+            border-left: 3px solid var(--secondary-color);
+        }
+
+        /* Results Area */
+        .results-area {
+            margin-top: 30px;
+            border-top: 2px dashed #eee;
+            padding-top: 25px;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            background: var(--gradient-card);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            border-left: 5px solid var(--secondary-color);
+            box-shadow: 0 5px 15px var(--shadow-light);
+        }
+
+        .stat-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .stat-item strong {
+            display: block;
+            font-size: 1.4rem;
+            color: var(--primary-color);
+            margin-top: 5px;
+        }
+
+        /* Tables */
+        .data-table-wrapper {
+            overflow-x: auto;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px var(--shadow-light);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 0.95rem;
+            background: var(--white);
+        }
+
+        .data-table th, .data-table td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .data-table th {
+            background-color: #f8f9fa;
+            color: var(--text-dark);
+            font-weight: 700;
+            white-space: nowrap;
+            border-top: none;
+        }
+
+        .data-table tr:hover {
+            background-color: #fafafa;
+        }
+
+        .price-tag {
+            font-weight: bold;
+            color: #d62828;
+            font-size: 1.1rem;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+
+        .badge-best {
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            color: #155724;
+            border: 1px solid #b1dfbb;
+        }
+
+        .badge-first-call {
+            background: linear-gradient(135deg, #cff4fc, #b6effb);
+            color: #055160;
+            border: 1px solid #9eeaf9;
+        }
+
+        .badge-carrier {
+            background: linear-gradient(135deg, #e2e3e5, #d6d8db);
+            color: #383d41;
+            border: 1px solid #c8cbcf;
+        }
+
+        .badge-australia {
+            background: linear-gradient(135deg, var(--australia-red), var(--australia-blue));
+            color: white;
+            border: 1px solid var(--accent-gold);
+        }
+
+        .warning-box {
+            background-color: #fff3cd;
+            color: #856404;
+            padding: 18px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #ffeeba;
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            box-shadow: 0 4px 10px rgba(255, 193, 7, 0.2);
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            color: #888;
+            font-size: 0.9rem;
+            padding-bottom: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        /* WhatsApp Floating Button */
+        .whatsapp-float {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #25D366, #128C7E);
+            border-radius: 50%;
+            box-shadow: 0 6px 20px rgba(37, 211, 102, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1000;
+            transition: all 0.3s ease;
+            animation: float 3s ease-in-out infinite;
+            text-decoration: none;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .whatsapp-float:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 25px rgba(37, 211, 102, 0.6);
+            animation: none;
+        }
+
+        .whatsapp-float svg {
+            width: 35px;
+            height: 35px;
+            fill: white;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            animation: fadeInModal 0.3s ease;
+        }
+
+        @keyframes fadeInModal {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: var(--gradient-card);
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+            position: relative;
+            animation: slideUp 0.4s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .modal-header h2 {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .close-modal {
+            background: transparent;
+            border: none;
+            font-size: 1.8rem;
+            color: #666;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .close-modal:hover {
+            color: var(--primary-color);
+        }
+
+        .modal-body {
+            margin-bottom: 20px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(0, 95, 115, 0.1);
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        /* Admin Panel Styles */
+        .admin-section {
+            margin-bottom: 25px;
+            padding: 20px;
+            border-radius: 10px;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+        }
+
+        .admin-section h3 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--secondary-color);
+        }
+
+        .price-editor {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .price-item {
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+
+        .price-item label {
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: var(--text-dark);
+        }
+
+        .price-item input {
+            padding: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+
+        .json-editor {
+            width: 100%;
+            height: 300px;
+            padding: 15px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            resize: vertical;
+        }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .btn-group {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-bar {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+            
+            .header-controls {
+                flex-direction: column;
+                width: 100%;
+            }
+            
+            .lang-switch button, .admin-link {
+                width: 100%;
+                text-align: center;
+            }
+            
+            .price-editor {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .radio-group {
+                flex-direction: column;
+            }
+            
+            .tab-btn {
+                padding: 12px 15px;
+                font-size: 0.9rem;
+            }
+            
+            .content-section {
+                padding: 20px;
+            }
+            
+            .whatsapp-float {
+                bottom: 20px;
+                right: 20px;
+                width: 50px;
+                height: 50px;
+            }
+            
+            .whatsapp-float svg {
+                width: 28px;
+                height: 28px;
+            }
+        }
+
+        /* 澳洲航线特别标注 */
+        .australia-route {
+            position: relative;
+            padding: 10px 15px;
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), rgba(228, 0, 43, 0.05));
+            border-radius: 8px;
+            margin-top: 10px;
+            border-left: 4px solid var(--australia-red);
+        }
+
+        .australia-route::before {
+            content: "🇦🇺 澳洲专线";
+            position: absolute;
+            top: -10px;
+            left: 15px;
+            background: white;
+            padding: 0 10px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: var(--australia-red);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="logo">
+            <h1>
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 22h20"/>
+                    <path d="M11 2h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/>
+                    <path d="M11 18h2a2 2 0 0 1 2 2v2H9v-2a2 2 0 0 1 2-2z"/>
+                    <path d="M4.93 18H2a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/>
+                    <path d="M14 22v-2a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+                    <path d="M18 10h4"/>
+                    <path d="M20 10v12"/>
+                </svg>
+                <span data-i18n="site_title">海运智能查询系统</span>
+                <span class="australia-star">★</span>
+                <span class="badge badge-australia">中澳专线</span>
+            </h1>
+        </div>
+        <div class="header-controls">
+            <a href="#" class="admin-link" id="adminLink">GlobalVertical</a>
+            <div class="lang-switch">
+                <button onclick="toggleLanguage()" id="langBtn">Switch to English</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('freight')" data-i18n="tab_freight">运价查询</button>
+        <button class="tab-btn" onclick="switchTab('schedule')" data-i18n="tab_schedule">船期查询</button>
+    </div>
+
+    <div id="freight" class="content-section active">
+        <div class="card">
+            <div class="form-group">
+                <label class="form-label" data-i18n="lbl_origin">启运港 / Origin</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="f_origin" value="NS" checked> 
+                        <span data-i18n="port_ns">广州南沙 (NS)</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="f_origin" value="YT"> 
+                        <span data-i18n="port_yt">深圳盐田 (YT)</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="f_origin" value="SH"> 
+                        <span data-i18n="port_sh">上海 (Shanghai)</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="f_origin" value="NB"> 
+                        <span data-i18n="port_nb">宁波 (Ningbo)</span>
+                    </label>
+                </div>
+                <div class="note-text" data-i18n="note_other_ports">* 其他港口需单独询价</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" data-i18n="lbl_dest">目的港 / Destination</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="f_dest" value="SYD" checked> 
+                        <span data-i18n="port_syd">悉尼 (SYD)</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="f_dest" value="BNE"> 
+                        <span data-i18n="port_bne">布里斯班 (BNE)</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="f_dest" value="MEL"> 
+                        <span data-i18n="port_mel">墨尔本 (MEL)</span>
+                    </label>
+                </div>
+                <div class="australia-route">
+                    专门针对澳大利亚航线优化，提供最快船期和最优惠价格
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" data-i18n="lbl_container">集装箱类型 / Container Type</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="f_type" value="20GP" checked> 
+                        <span>20GP</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="f_type" value="40GP"> 
+                        <span>40GP</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="f_type" value="40HQ"> 
+                        <span>40HQ</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="action-btn" onclick="queryFreight()" data-i18n="btn_query">查询价格</button>
+                <button class="reset-btn" onclick="resetFreight()" data-i18n="btn_reset">重置</button>
+            </div>
+        </div>
+
+        <div id="freight-results" class="results-area" style="display:none;">
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <span data-i18n="stat_count">可选方案</span>
+                    <strong id="res-count">0</strong>
+                </div>
+                <div class="stat-item">
+                    <span data-i18n="stat_range">价格范围</span>
+                    <strong id="res-range">$0 - $0</strong>
+                </div>
+                <div class="stat-item">
+                    <span data-i18n="stat_avg">平均价格</span>
+                    <strong id="res-avg">$0</strong>
+                </div>
+            </div>
+            
+            <div class="data-table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th data-i18n="th_rank">推荐排序</th>
+                            <th data-i18n="th_carrier">船公司</th>
+                            <th data-i18n="th_price">预估运价 (USD)</th>
+                            <th data-i18n="th_notes">核心特点与备注</th>
+                        </tr>
+                    </thead>
+                    <tbody id="freight-table-body">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="schedule" class="content-section">
+        <div class="card">
+            <div class="form-group">
+                <label class="form-label" data-i18n="lbl_carrier_select">船公司 / Carrier</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="s_carrier" value="YML" checked> 
+                        <span>YML (Yang Ming Line)</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="s_carrier" value="ZIM"> 
+                        <span>ZIM Integrated Shipping</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" data-i18n="lbl_origin">启运港 / Origin</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="s_origin" value="NS" checked> 
+                        <span data-i18n="port_ns">广州南沙 (NS)</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="s_origin" value="YT"> 
+                        <span data-i18n="port_yt">深圳盐田 (YT)</span>
+                    </label>
+                </div>
+                <div class="note-text" data-i18n="note_schedule_origin">* 船期查询目前仅限华南港口</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" data-i18n="lbl_dest">目的港 / Destination</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="s_dest" value="SYD" checked> 
+                        <span data-i18n="port_syd">悉尼 (SYD)</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="s_dest" value="BNE"> 
+                        <span data-i18n="port_bne">布里斯班 (BNE)</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="s_dest" value="MEL"> 
+                        <span data-i18n="port_mel">墨尔本 (MEL)</span>
+                    </label>
+                </div>
+                <div class="australia-route">
+                    澳大利亚主要港口全覆盖，提供精准船期信息
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="action-btn" onclick="querySchedule()" data-i18n="btn_query_schedule">查询船期</button>
+                <button class="reset-btn" onclick="resetSchedule()" data-i18n="btn_reset">重置</button>
+            </div>
+        </div>
+
+        <div id="schedule-results" class="results-area" style="display:none;">
+            <div id="zim-warning" class="warning-box" style="display:none;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                <div>
+                    <strong data-i18n="zim_update_title">ZIM ZAX 航线服务调整</strong><br>
+                    <span data-i18n="zim_update_text">自1月6-20航次起，挂靠顺序调整为：布里斯班 (BNE) → 悉尼 (SYD) → 墨尔本 (MEL) → 布里斯班 (BNE)。请据此安排发货。</span>
+                </div>
+            </div>
+
+            <div class="data-table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th data-i18n="th_vessel">船名 (Vessel)</th>
+                            <th data-i18n="th_voyage">航次 (Voyage)</th>
+                            <th data-i18n="th_open">开舱 (Open)</th>
+                            <th data-i18n="th_cls">截舱 (CLS)</th>
+                            <th data-i18n="th_etd">离港 (ETD)</th>
+                            <th data-i18n="th_eta">预计到达 (ETA)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="schedule-table-body">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p data-i18n="footer_disclaimer">注：所有价格和船期仅供参考，实际以订舱时为准。</p>
+        <p>&copy; 2026 GlobalVertical Logistics Query System</p>
+    </footer>
+</div>
+
+<!-- WhatsApp Floating Button -->
+<a href="https://wa.me/85263494145?text=您好，我想咨询海运运价和船期" target="_blank" class="whatsapp-float">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512">
+        <path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/>
+    </svg>
+</a>
+
+<!-- Admin Login Modal -->
+<div id="adminLoginModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> 管理员登录</h2>
+            <button class="close-modal" id="closeLoginModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="adminUsername">账号</label>
+                <input type="text" id="adminUsername" class="form-control" placeholder="请输入管理员账号">
+            </div>
+            <div class="form-group">
+                <label for="adminPassword">密码</label>
+                <input type="password" id="adminPassword" class="form-control" placeholder="请输入管理员密码">
+            </div>
+            <div id="loginError" style="color: #e4002b; font-size: 0.9rem; margin-top: 10px; display: none;">
+                账号或密码错误，请重试
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="reset-btn" id="cancelLogin">取消</button>
+            <button class="action-btn" id="submitLogin">登录</button>
+        </div>
+    </div>
+</div>
+
+<!-- Admin Panel Modal -->
+<div id="adminPanelModal" class="modal">
+    <div class="modal-content" style="max-width: 800px; max-height: 90vh; overflow-y: auto;">
+        <div class="modal-header">
+            <h2><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> 管理员面板</h2>
+            <button class="close-modal" id="closeAdminModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="admin-section">
+                <h3>运价管理</h3>
+                <p style="margin-bottom: 15px; color: #666;">修改船公司运价 (USD)</p>
+                <div id="priceEditor" class="price-editor">
+                    <!-- Price items will be generated by JavaScript -->
+                </div>
+                <div style="text-align: right; margin-top: 15px;">
+                    <button class="action-btn" id="savePrices" style="width: auto; padding: 10px 25px;">保存运价</button>
+                </div>
+            </div>
+            
+            <div class="admin-section">
+                <h3>船期管理</h3>
+                <p style="margin-bottom: 15px; color: #666;">编辑YML和ZIM船期数据 (JSON格式)</p>
+                <div class="form-group">
+                    <label for="scheduleCarrier">选择船公司</label>
+                    <select id="scheduleCarrier" class="form-control">
+                        <option value="YML">YML (Yang Ming Line)</option>
+                        <option value="ZIM">ZIM Integrated Shipping</option>
+                    </select>
+                </div>
+                <textarea id="jsonEditor" class="json-editor" placeholder="在此处编辑船期JSON数据..."></textarea>
+                <div style="text-align: right; margin-top: 15px;">
+                    <button class="reset-btn" id="loadDefaultSchedule" style="width: auto; padding: 10px 25px;">恢复默认数据</button>
+                    <button class="action-btn" id="saveSchedule" style="width: auto; padding: 10px 25px; margin-left: 10px;">保存船期</button>
+                </div>
+            </div>
+            
+            <div class="admin-section">
+                <h3>数据管理</h3>
+                <div style="display: flex; gap: 10px;">
+                    <button class="reset-btn" id="exportData" style="flex: 1;">导出数据</button>
+                    <button class="reset-btn" id="importData" style="flex: 1;">导入数据</button>
+                    <button class="reset-btn" id="resetAllData" style="flex: 1;">重置所有数据</button>
+                </div>
+                <div id="dataStatus" style="margin-top: 15px; padding: 10px; background: #e9f5f5; border-radius: 5px; display: none;">
+                    <!-- Status messages will appear here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Data ---
+    const i18n = {
+        cn: {
+            site_title: "海运智能查询系统",
+            tab_freight: "运价查询",
+            tab_schedule: "船期查询",
+            lbl_origin: "启运港",
+            lbl_dest: "目的港",
+            lbl_container: "集装箱类型",
+            lbl_carrier_select: "船公司",
+            port_ns: "广州南沙 (NS)",
+            port_yt: "深圳盐田 (YT)",
+            port_sh: "上海",
+            port_nb: "宁波",
+            port_syd: "悉尼 (SYD)",
+            port_bne: "布里斯班 (BNE)",
+            port_mel: "墨尔本 (MEL)",
+            note_other_ports: "* 其他港口需单独询价",
+            note_schedule_origin: "* 船期查询目前仅限华南港口",
+            btn_query: "查询价格",
+            btn_query_schedule: "查询船期",
+            btn_reset: "重置",
+            stat_count: "可选方案",
+            stat_range: "价格范围",
+            stat_avg: "平均价格",
+            th_rank: "推荐排序",
+            th_carrier: "船公司",
+            th_price: "预估运价 (USD)",
+            th_notes: "核心特点与备注",
+            th_vessel: "船名 (Vessel)",
+            th_voyage: "航次 (Voyage)",
+            th_open: "开舱 (Open)",
+            th_cls: "截舱 (CLS)",
+            th_etd: "离港 (ETD)",
+            th_eta: "预计到达 (ETA)",
+            zim_update_title: "ZIM ZAX 航线服务调整",
+            zim_update_text: "自1月6-20航次起，挂靠顺序调整为：布里斯班 (BNE) → 悉尼 (SYD) → 墨尔本 (MEL) → 布里斯班 (BNE)。请据此安排发货。",
+            footer_disclaimer: "注：所有价格和船期仅供参考，实际以订舱时为准。",
+            tag_first_call: "首挂船",
+            tag_best_price: "最优价",
+            tag_fastest: "最快",
+            msg_no_data: "暂无符合条件的数据"
+        },
+        en: {
+            site_title: "Ocean Freight & Schedule Query",
+            tab_freight: "Freight Query",
+            tab_schedule: "Schedule Query",
+            lbl_origin: "Origin Port",
+            lbl_dest: "Destination Port",
+            lbl_container: "Container Type",
+            lbl_carrier_select: "Carrier",
+            port_ns: "Nansha (NS)",
+            port_yt: "Yantian (YT)",
+            port_sh: "Shanghai",
+            port_nb: "Ningbo",
+            port_syd: "Sydney (SYD)",
+            port_bne: "Brisbane (BNE)",
+            port_mel: "Melbourne (MEL)",
+            note_other_ports: "* Other ports require separate quotation",
+            note_schedule_origin: "* Schedule query currently only for South China",
+            btn_query: "Query Rates",
+            btn_query_schedule: "Query Schedule",
+            btn_reset: "Reset",
+            stat_count: "Total Options",
+            stat_range: "Price Range",
+            stat_avg: "Average Price",
+            th_rank: "Rank",
+            th_carrier: "Carrier",
+            th_price: "Est. Rate (USD)",
+            th_notes: "Key Features & Notes",
+            th_vessel: "Vessel Name",
+            th_voyage: "Voyage",
+            th_open: "Open",
+            th_cls: "CLS",
+            th_etd: "ETD",
+            th_eta: "ETA",
+            zim_update_title: "ZIM ZAX Service Route Update",
+            zim_update_text: "Effective from Jan 6-20, port rotation adjusted to: Brisbane (BNE) → Sydney (SYD) → Melbourne (MEL) → Brisbane (BNE). Plan accordingly.",
+            footer_disclaimer: "Prices and schedules are for reference only, subject to change at booking.",
+            tag_first_call: "First Call",
+            tag_best_price: "Best Price",
+            tag_fastest: "Fastest",
+            msg_no_data: "No data available"
+        }
+    };
+
+    // Default Freight Data
+    const defaultFreightCarriers = {
+        guangdong: {
+            carriers: ["COSCO", "ONE", "HMM", "EMC", "ZIM", "YML", "PIL", "TSL", "SLS", "MSC"],
+            priceRange20: [1225, 1300],
+            priceRange40: [2375, 2525],
+            priceRange40HQ: [2450, 2600]
+        },
+        eastChina: {
+            carriers: ["COSCO", "ONE", "YML", "ZIM", "TSL", "SLS", "MSC", "EMC"],
+            priceRange20: [1225, 1475],
+            priceRange40: [2375, 2875],
+            priceRange40HQ: [2450, 2950]
+        }
+    };
+
+    // Default Schedule Data
+    const defaultScheduleData = {
+        YML: [
+            { v: "YM ETERNITY", voy: "134S", ns: {op:"2-Jan", cl:"8-Jan", etd:"9-Jan"}, yt: {op:"3-Jan", cl:"10-Jan", etd:"11-Jan"}, eta: {syd:"23-Jan", mel:"27-Jan", bne:"-"} },
+            { v: "KOTA LIHAT", voy: "0219S", ns: {op:"31-Dec", cl:"6-Jan", etd:"7-Jan"}, yt: {op:"1-Jan", cl:"8-Jan", etd:"9-Jan"}, eta: {syd:"21-Jan", mel:"25-Jan", bne:"28-Jan"} },
+            { v: "KOTA LAWA", voy: "0101S", ns: {op:"14-Jan", cl:"20-Jan", etd:"21-Jan"}, yt: {op:"15-Jan", cl:"22-Jan", etd:"23-Jan"}, eta: {syd:"4-Feb", mel:"8-Feb", bne:"11-Feb"} },
+            { v: "TS MUNDRA", voy: "2601S", ns: {op:"18-Jan", cl:"24-Jan", etd:"25-Jan"}, yt: {op:"19-Jan", cl:"26-Jan", etd:"27-Jan"}, eta: {syd:"8-Feb", mel:"12-Feb", bne:"15-Feb"} },
+            { v: "TS SINGAPORE", voy: "2507S", ns: {op:"22-Jan", cl:"28-Jan", etd:"29-Jan"}, yt: {op:"23-Jan", cl:"30-Jan", etd:"31-Jan"}, eta: {syd:"12-Feb", mel:"16-Feb", bne:"19-Feb"} },
+            { v: "ZHONG GU NAN CHANG", voy: "26001S", ns: {op:"28-Jan", cl:"3-Feb", etd:"4-Feb"}, yt: {op:"29-Jan", cl:"5-Feb", etd:"6-Feb"}, eta: {syd:"18-Feb", mel:"22-Feb", bne:"25-Feb"} },
+            { v: "YM ETERNITY", voy: "26001S", ns: {op:"6-Feb", cl:"12-Feb", etd:"13-Feb"}, yt: {op:"7-Feb", cl:"19-Feb", etd:"20-Feb"}, eta: {syd:"27-Feb", mel:"3-Mar", bne:"6-Mar"} },
+            { v: "KOTA LIHAT", voy: "0220S", ns: {op:"11-Feb", cl:"17-Feb", etd:"18-Feb"}, yt: {op:"12-Feb", cl:"19-Feb", etd:"20-Feb"}, eta: {syd:"4-Mar", mel:"8-Mar", bne:"11-Mar"} }
+        ],
+        ZIM: [
+            { v: "Seasmile (SEM)", voy: "3S", ns: {op:"5-Jan", cl:"11-Jan", etd:"12-Jan"}, yt: {op:"6-Jan", cl:"13-Jan", etd:"14-Jan"}, eta: {syd:"28-Jan", mel:"31-Jan", bne:"25-Jan"} },
+            { v: "Vantage (VAJ)", voy: "15S", ns: {op:"13-Jan", cl:"19-Jan", etd:"20-Jan"}, yt: {op:"14-Jan", cl:"21-Jan", etd:"22-Jan"}, eta: {syd:"5-Feb", mel:"8-Feb", bne:"2-Feb"} },
+            { v: "Seagull (ZS5)", voy: "11S", ns: {op:"19-Jan", cl:"25-Jan", etd:"26-Jan"}, yt: {op:"20-Jan", cl:"27-Jan", etd:"28-Jan"}, eta: {syd:"11-Feb", mel:"14-Feb", bne:"8-Feb"} },
+            { v: "Msc Unity Vi (EUY)", voy: "20S", ns: {op:"26-Jan", cl:"1-Feb", etd:"2-Feb"}, yt: {op:"27-Jan", cl:"3-Feb", etd:"4-Feb"}, eta: {syd:"18-Feb", mel:"21-Feb", bne:"15-Feb"} },
+            { v: "Hawk I (ZK2)", voy: "10S", ns: {op:"2-Feb", cl:"8-Feb", etd:"9-Feb"}, yt: {op:"3-Feb", cl:"10-Feb", etd:"11-Feb"}, eta: {syd:"25-Feb", mel:"28-Feb", bne:"22-Feb"} },
+            { v: "Msc Magnitude Vii (BPX)", voy: "59S", ns: {op:"9-Feb", cl:"15-Feb", etd:"16-Feb"}, yt: {op:"10-Feb", cl:"17-Feb", etd:"18-Feb"}, eta: {syd:"4-Mar", mel:"7-Mar", bne:"1-Mar"} },
+            { v: "Msc Shina V (LG4)", voy: "30S", ns: {op:"16-Feb", cl:"22-Feb", etd:"23-Feb"}, yt: {op:"17-Feb", cl:"24-Feb", etd:"25-Feb"}, eta: {syd:"11-Mar", mel:"14-Mar", bne:"8-Mar"} }
+        ]
+    };
+
+    // --- State & Utility Functions ---
+    let currentLang = 'cn';
+    let isAdmin = false;
+    let freightCarriersData = JSON.parse(JSON.stringify(defaultFreightCarriers));
+    let scheduleData = JSON.parse(JSON.stringify(defaultScheduleData));
+
+    // Load data from localStorage if available
+    function loadDataFromStorage() {
+        const savedFreightData = localStorage.getItem('freightCarriersData');
+        const savedScheduleData = localStorage.getItem('scheduleData');
+        
+        if (savedFreightData) {
+            try {
+                freightCarriersData = JSON.parse(savedFreightData);
+            } catch (e) {
+                console.error('Error loading freight data from localStorage:', e);
+            }
+        }
+        
+        if (savedScheduleData) {
+            try {
+                scheduleData = JSON.parse(savedScheduleData);
+            } catch (e) {
+                console.error('Error loading schedule data from localStorage:', e);
+            }
+        }
+    }
+
+    // Initialize data on page load
+    loadDataFromStorage();
+
+    // --- Modal Functions ---
+    function openModal(modalId) {
+        document.getElementById(modalId).style.display = 'flex';
+    }
+
+    function closeModal(modalId) {
+        document.getElementById(modalId).style.display = 'none';
+    }
+
+    // Admin login functionality
+    document.getElementById('adminLink').addEventListener('click', function(e) {
+        e.preventDefault();
+        openModal('adminLoginModal');
+    });
+
+    document.getElementById('closeLoginModal').addEventListener('click', function() {
+        closeModal('adminLoginModal');
+    });
+
+    document.getElementById('cancelLogin').addEventListener('click', function() {
+        closeModal('adminLoginModal');
+    });
+
+    document.getElementById('submitLogin').addEventListener('click', function() {
+        const username = document.getElementById('adminUsername').value;
+        const password = document.getElementById('adminPassword').value;
+        const loginError = document.getElementById('loginError');
+        
+        if (username === 'Raymond' && password === 'Raymond') {
+            isAdmin = true;
+            closeModal('adminLoginModal');
+            openModal('adminPanelModal');
+            initAdminPanel();
+            loginError.style.display = 'none';
+        } else {
+            loginError.style.display = 'block';
+        }
+    });
+
+    // Close admin panel
+    document.getElementById('closeAdminModal').addEventListener('click', function() {
+        closeModal('adminPanelModal');
+    });
+
+    // Initialize admin panel
+    function initAdminPanel() {
+        // Initialize price editor
+        initPriceEditor();
+        
+        // Initialize JSON editor with YML data
+        document.getElementById('scheduleCarrier').value = 'YML';
+        updateJsonEditor();
+        
+        // Add event listener for carrier selection change
+        document.getElementById('scheduleCarrier').addEventListener('change', updateJsonEditor);
+    }
+
+    // Initialize price editor with current data
+    function initPriceEditor() {
+        const priceEditor = document.getElementById('priceEditor');
+        priceEditor.innerHTML = '';
+        
+        // Create price editors for each carrier and container type
+        const carriers = [...new Set([...freightCarriersData.guangdong.carriers, ...freightCarriersData.eastChina.carriers])];
+        
+        carriers.forEach(carrier => {
+            // Create price inputs for each container type
+            const containerTypes = ['20GP', '40GP', '40HQ'];
+            
+            containerTypes.forEach(type => {
+                const priceItem = document.createElement('div');
+                priceItem.className = 'price-item';
+                
+                // Determine price range for this carrier and container type
+                let minPrice = 0;
+                let maxPrice = 0;
+                
+                // Check Guangdong data
+                const guangdongIndex = freightCarriersData.guangdong.carriers.indexOf(carrier);
+                if (guangdongIndex !== -1) {
+                    if (type === '20GP') {
+                        minPrice = freightCarriersData.guangdong.priceRange20[0];
+                        maxPrice = freightCarriersData.guangdong.priceRange20[1];
+                    } else if (type === '40GP') {
+                        minPrice = freightCarriersData.guangdong.priceRange40[0];
+                        maxPrice = freightCarriersData.guangdong.priceRange40[1];
+                    } else if (type === '40HQ') {
+                        minPrice = freightCarriersData.guangdong.priceRange40HQ[0];
+                        maxPrice = freightCarriersData.guangdong.priceRange40HQ[1];
+                    }
+                }
+                
+                priceItem.innerHTML = `
+                    <label>${carrier} - ${type}</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="number" id="price_${carrier}_${type}_min" placeholder="最低价" value="${minPrice}" style="flex: 1;">
+                        <input type="number" id="price_${carrier}_${type}_max" placeholder="最高价" value="${maxPrice}" style="flex: 1;">
+                    </div>
+                `;
+                
+                priceEditor.appendChild(priceItem);
+            });
+        });
+    }
+
+    // Update JSON editor based on selected carrier
+    function updateJsonEditor() {
+        const carrier = document.getElementById('scheduleCarrier').value;
+        const jsonEditor = document.getElementById('jsonEditor');
+        
+        if (scheduleData[carrier]) {
+            jsonEditor.value = JSON.stringify(scheduleData[carrier], null, 2);
+        } else {
+            jsonEditor.value = '[]';
+        }
+    }
+
+    // Save price changes
+    document.getElementById('savePrices').addEventListener('click', function() {
+        const carriers = [...new Set([...freightCarriersData.guangdong.carriers, ...freightCarriersData.eastChina.carriers])];
+        
+        // For simplicity, we'll update the price ranges for all carriers based on the inputs
+        // In a more advanced implementation, you would handle individual carrier prices
+        
+        // Update Guangdong data
+        const guangdong20GPInputs = document.querySelectorAll('[id^="price_"][id$="_20GP_min"], [id^="price_"][id$="_20GP_max"]');
+        let guangdong20GPMin = Infinity;
+        let guangdong20GPMax = 0;
+        
+        guangdong20GPInputs.forEach(input => {
+            const value = parseInt(input.value);
+            if (input.id.includes('_min') && value < guangdong20GPMin) guangdong20GPMin = value;
+            if (input.id.includes('_max') && value > guangdong20GPMax) guangdong20GPMax = value;
+        });
+        
+        if (guangdong20GPMin !== Infinity && guangdong20GPMax > 0) {
+            freightCarriersData.guangdong.priceRange20 = [guangdong20GPMin, guangdong20GPMax];
+        }
+        
+        // Update East China data similarly...
+        // For demo, we'll set East China to be 10% higher than Guangdong
+        freightCarriersData.eastChina.priceRange20 = [
+            Math.round(guangdong20GPMin * 1.1),
+            Math.round(guangdong20GPMax * 1.1)
+        ];
+        
+        // Save to localStorage
+        localStorage.setItem('freightCarriersData', JSON.stringify(freightCarriersData));
+        
+        // Show success message
+        showDataStatus('价格数据已保存！', 'success');
+    });
+
+    // Save schedule changes
+    document.getElementById('saveSchedule').addEventListener('click', function() {
+        const carrier = document.getElementById('scheduleCarrier').value;
+        const jsonEditor = document.getElementById('jsonEditor');
+        
+        try {
+            const newData = JSON.parse(jsonEditor.value);
+            scheduleData[carrier] = newData;
+            
+            // Save to localStorage
+            localStorage.setItem('scheduleData', JSON.stringify(scheduleData));
+            
+            // Show success message
+            showDataStatus(`${carrier} 船期数据已保存！`, 'success');
+        } catch (e) {
+            showDataStatus('JSON格式错误，请检查数据格式', 'error');
+        }
+    });
+
+    // Load default schedule data
+    document.getElementById('loadDefaultSchedule').addEventListener('click', function() {
+        const carrier = document.getElementById('scheduleCarrier').value;
+        scheduleData[carrier] = JSON.parse(JSON.stringify(defaultScheduleData[carrier]));
+        updateJsonEditor();
+        showDataStatus(`已恢复${carrier}默认数据`, 'info');
+    });
+
+    // Export data
+    document.getElementById('exportData').addEventListener('click', function() {
+        const exportData = {
+            freightCarriersData,
+            scheduleData,
+            exportDate: new Date().toISOString()
+        };
+        
+        const dataStr = JSON.stringify(exportData, null, 2);
+        const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+        
+        const exportFileDefaultName = 'logistics_data_export.json';
+        
+        const linkElement = document.createElement('a');
+        linkElement.setAttribute('href', dataUri);
+        linkElement.setAttribute('download', exportFileDefaultName);
+        linkElement.click();
+        
+        showDataStatus('数据已导出为JSON文件', 'success');
+    });
+
+    // Import data
+    document.getElementById('importData').addEventListener('click', function() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json';
+        
+        input.onchange = function(event) {
+            const file = event.target.files[0];
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    
+                    if (importedData.freightCarriersData) {
+                        freightCarriersData = importedData.freightCarriersData;
+                        localStorage.setItem('freightCarriersData', JSON.stringify(freightCarriersData));
+                    }
+                    
+                    if (importedData.scheduleData) {
+                        scheduleData = importedData.scheduleData;
+                        localStorage.setItem('scheduleData', JSON.stringify(scheduleData));
+                    }
+                    
+                    showDataStatus('数据导入成功！', 'success');
+                    
+                    // Refresh admin panel
+                    initAdminPanel();
+                    
+                    // Refresh any visible results
+                    if (document.getElementById('freight-results').style.display !== 'none') {
+                        queryFreight();
+                    }
+                    
+                    if (document.getElementById('schedule-results').style.display !== 'none') {
+                        querySchedule();
+                    }
+                } catch (e) {
+                    showDataStatus('导入失败：文件格式错误', 'error');
+                }
+            };
+            
+            reader.readAsText(file);
+        };
+        
+        input.click();
+    });
+
+    // Reset all data
+    document.getElementById('resetAllData').addEventListener('click', function() {
+        if (confirm('确定要重置所有数据吗？这将恢复所有设置为默认值。')) {
+            localStorage.removeItem('freightCarriersData');
+            localStorage.removeItem('scheduleData');
+            
+            freightCarriersData = JSON.parse(JSON.stringify(defaultFreightCarriers));
+            scheduleData = JSON.parse(JSON.stringify(defaultScheduleData));
+            
+            // Refresh admin panel
+            initAdminPanel();
+            
+            // Refresh any visible results
+            if (document.getElementById('freight-results').style.display !== 'none') {
+                queryFreight();
+            }
+            
+            if (document.getElementById('schedule-results').style.display !== 'none') {
+                querySchedule();
+            }
+            
+            showDataStatus('所有数据已重置为默认值', 'info');
+        }
+    });
+
+    // Show data status message
+    function showDataStatus(message, type) {
+        const dataStatus = document.getElementById('dataStatus');
+        dataStatus.textContent = message;
+        dataStatus.style.display = 'block';
+        
+        if (type === 'success') {
+            dataStatus.style.background = '#d4edda';
+            dataStatus.style.color = '#155724';
+            dataStatus.style.border = '1px solid #c3e6cb';
+        } else if (type === 'error') {
+            dataStatus.style.background = '#f8d7da';
+            dataStatus.style.color = '#721c24';
+            dataStatus.style.border = '1px solid #f5c6cb';
+        } else {
+            dataStatus.style.background = '#cff4fc';
+            dataStatus.style.color = '#055160';
+            dataStatus.style.border = '1px solid #b6effb';
+        }
+        
+        // Hide status after 3 seconds
+        setTimeout(() => {
+            dataStatus.style.display = 'none';
+        }, 3000);
+    }
+
+    // --- Original Functions (with modifications to use localStorage data) ---
+    function toggleLanguage() {
+        currentLang = currentLang === 'cn' ? 'en' : 'cn';
+        const btn = document.getElementById('langBtn');
+        btn.textContent = currentLang === 'cn' ? 'Switch to English' : '切换中文';
+        
+        // Update all text with data-i18n attribute
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (i18n[currentLang][key]) {
+                el.textContent = i18n[currentLang][key];
+            }
+        });
+
+        // Re-render results if visible to update dynamic text
+        const freightResults = document.getElementById('freight-results');
+        if (freightResults.style.display !== 'none') queryFreight();
+        
+        const scheduleResults = document.getElementById('schedule-results');
+        if (scheduleResults.style.display !== 'none') querySchedule();
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+        
+        // Find button by onclick content or index (simple logic here)
+        const buttons = document.querySelectorAll('.tab-btn');
+        if(tabId === 'freight') buttons[0].classList.add('active');
+        else buttons[1].classList.add('active');
+
+        document.getElementById(tabId).classList.add('active');
+    }
+
+    function getRadioValue(name) {
+        const el = document.querySelector(`input[name="${name}"]:checked`);
+        return el ? el.value : null;
+    }
+
+    // --- Freight Logic ---
+    function queryFreight() {
+        const origin = getRadioValue('f_origin');
+        const dest = getRadioValue('f_dest');
+        const type = getRadioValue('f_type');
+        
+        if(!origin || !dest || !type) return;
+
+        // Determine Region
+        const isGuangdong = (origin === 'NS' || origin === 'YT');
+        const regionData = isGuangdong ? freightCarriersData.guangdong : freightCarriersData.eastChina;
+        
+        let range;
+        if (type === '20GP') {
+            range = regionData.priceRange20;
+        } else if (type === '40GP') {
+            range = regionData.priceRange40;
+        } else if (type === '40HQ') {
+            range = regionData.priceRange40HQ || regionData.priceRange40;
+        }
+
+        // Generate Carrier List with simulated variance
+        let results = regionData.carriers.map((carrier, index) => {
+            // Create a deterministic pseudo-random price within range based on carrier name length
+            const variance = (carrier.length * 10) % (range[1] - range[0]);
+            const price = range[0] + variance;
+            
+            let notes = [];
+            let badges = [];
+
+            // First Call Logic
+            if (dest === 'SYD' && carrier === 'YML') {
+                notes.push(i18n[currentLang].tag_first_call + ' (Sydney)');
+                badges.push('first-call');
+            }
+            if (dest === 'BNE' && carrier === 'ZIM') {
+                notes.push(i18n[currentLang].tag_first_call + ' (Brisbane)');
+                badges.push('first-call');
+            }
+
+            return { carrier, price, notes, badges };
+        });
+
+        // Sort by Price (Ascending)
+        results.sort((a, b) => a.price - b.price);
+
+        // Highlight Best Price
+        if(results.length > 0) {
+            results[0].badges.push('best-price');
+            results[0].notes.unshift(i18n[currentLang].tag_best_price);
+        }
+
+        // Render Stats
+        document.getElementById('res-count').textContent = results.length;
+        document.getElementById('res-range').textContent = `$${range[0]} - $${range[1]}`;
+        const avg = results.reduce((acc, curr) => acc + curr.price, 0) / results.length;
+        document.getElementById('res-avg').textContent = `$${Math.round(avg)}`;
+
+        // Render Table
+        const tbody = document.getElementById('freight-table-body');
+        tbody.innerHTML = '';
+
+        results.forEach((item, index) => {
+            const tr = document.createElement('tr');
+            
+            let noteHtml = item.notes.join(', ');
+            let badgeHtml = '';
+            
+            if(item.badges.includes('first-call')) {
+                badgeHtml += `<span class="badge badge-first-call">${i18n[currentLang].tag_first_call}</span> `;
+            }
+            if(item.badges.includes('best-price')) {
+                badgeHtml += `<span class="badge badge-best">${i18n[currentLang].tag_best_price}</span> `;
+            }
+
+            tr.innerHTML = `
+                <td>${index + 1}</td>
+                <td><span class="badge badge-carrier">${item.carrier}</span></td>
+                <td class="price-tag">$${item.price.toLocaleString()}</td>
+                <td>${badgeHtml}${noteHtml}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('freight-results').style.display = 'block';
+    }
+
+    function resetFreight() {
+        document.getElementById('freight-results').style.display = 'none';
+    }
+
+    // --- Schedule Logic ---
+    function querySchedule() {
+        const carrier = getRadioValue('s_carrier');
+        const origin = getRadioValue('s_origin');
+        const dest = getRadioValue('s_dest');
+
+        const data = scheduleData[carrier];
+        
+        // Show/Hide Warning for ZIM
+        const zimWarning = document.getElementById('zim-warning');
+        if (carrier === 'ZIM') {
+            zimWarning.style.display = 'flex';
+        } else {
+            zimWarning.style.display = 'none';
+        }
+
+        const tbody = document.getElementById('schedule-table-body');
+        tbody.innerHTML = '';
+
+        if (data && data.length > 0) {
+            data.forEach(item => {
+                const tr = document.createElement('tr');
+                
+                // Get Origin Data based on selection (ns or yt)
+                const originData = origin === 'NS' ? item.ns : item.yt;
+                
+                // Get ETA based on destination selection
+                let eta = '';
+                if (dest === 'SYD') eta = item.eta.syd;
+                else if (dest === 'MEL') eta = item.eta.mel;
+                else if (dest === 'BNE') eta = item.eta.bne;
+
+                tr.innerHTML = `
+                    <td><strong>${item.v}</strong></td>
+                    <td>${item.voy}</td>
+                    <td>${originData ? originData.op : '-'}</td>
+                    <td>${originData ? originData.cl : '-'}</td>
+                    <td>${originData ? originData.etd : '-'}</td>
+                    <td style="font-weight:bold; color:var(--primary-color)">${eta || '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } else {
+            // No data available
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td colspan="6" style="text-align: center; padding: 30px;">${i18n[currentLang].msg_no_data}</td>`;
+            tbody.appendChild(tr);
+        }
+
+        document.getElementById('schedule-results').style.display = 'block';
+    }
+
+    function resetSchedule() {
+        document.getElementById('schedule-results').style.display = 'none';
+    }
+
+    // Close modals when clicking outside
+    window.addEventListener('click', function(event) {
+        if (event.target.classList.contains('modal')) {
+            event.target.style.display = 'none';
+        }
+    });
+
+    // Initialize page
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set initial language
+        toggleLanguage();
+    });
+</script>
+
+</body>
+</html>
